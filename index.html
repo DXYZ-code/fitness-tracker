@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>健身记录</title>
+<style>
+  :root {
+    --green: #07C160;
+    --green-dark: #06AD56;
+    --green-light: #EDFFF5;
+    --bg: #F5F5F5;
+    --card-bg: #FFFFFF;
+    --text-primary: #1A1A1A;
+    --text-secondary: #888888;
+    --text-light: #B2B2B2;
+    --border: #E5E5E5;
+    --shadow: 0 2px 12px rgba(0,0,0,0.06);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --nav-height: 56px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --header-height: 44px;
+    --red: #FA5151;
+    --orange: #FF8A00;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  /* ===== Page Container ===== */
+  .page {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--bg);
+    z-index: 1;
+    transition: transform .3s cubic-bezier(.4,.2,.1,1), opacity .3s ease;
+  }
+  .page.active { display: flex; z-index: 2; }
+  .page.slide-in { transform: translateX(0); animation: slideIn .32s cubic-bezier(.4,.2,.1,1) forwards; }
+  .page.slide-out { animation: slideOut .28s cubic-bezier(.4,.2,.1,1) forwards; }
+  @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  @keyframes slideOut { from { transform: translateX(0); } to { transform: translateX(100%); } }
+
+  /* ===== Scroll Area ===== */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(20px + var(--safe-bottom));
+  }
+
+  /* ===== Header ===== */
+  .header {
+    display: flex;
+    align-items: center;
+    height: var(--header-height);
+    padding: 0 16px;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    position: relative;
+  }
+  .header-title {
+    flex: 1;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .header-back {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    font-size: 22px;
+    color: var(--text-primary);
+    cursor: pointer;
+    border-radius: 50%;
+    transition: background .15s;
+    margin-left: -8px;
+  }
+  .header-back:active { background: rgba(0,0,0,.06); }
+  .header-right {
+    font-size: 15px;
+    color: var(--green);
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 6px 4px;
+  }
+  .header-right:active { opacity: .6; }
+
+  /* ===== Login Page ===== */
+  #page-login {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F5F5F5 100%);
+    justify-content: center;
+    align-items: center;
+  }
+  .login-box {
+    width: 100%;
+    max-width: 340px;
+    padding: 0 24px;
+  }
+  .login-logo {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .login-logo .icon {
+    width: 72px;
+    height: 72px;
+    background: linear-gradient(135deg, var(--green), #05A34E);
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(7, 193, 96, 0.3);
+  }
+  .login-logo h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .login-logo p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+  }
+  .input-group {
+    margin-bottom: 16px;
+  }
+  .input-group label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+  .input-group input {
+    width: 100%;
+    height: 48px;
+    padding: 0 16px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 16px;
+    background: var(--card-bg);
+    outline: none;
+    transition: border-color .2s;
+    color: var(--text-primary);
+  }
+  .input-group input:focus { border-color: var(--green); }
+  .input-group input::placeholder { color: var(--text-light); }
+  .btn-login {
+    width: 100%;
+    height: 48px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--green);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s, transform .15s;
+    margin-top: 8px;
+    letter-spacing: 1px;
+  }
+  .btn-login:active {
+    opacity: .85;
+    transform: scale(.98);
+  }
+  .login-error {
+    color: var(--red);
+    font-size: 13px;
+    text-align: center;
+    margin-top: 12px;
+    min-height: 20px;
+  }
+  .login-register-hint {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .login-register-hint a {
+    color: var(--green);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  /* ===== Home Page ===== */
+  .home-top-wrapper {
+    background: linear-gradient(180deg, var(--green) 0%, #05A34E 100%);
+    padding: 0 16px 20px;
+    border-radius: 0 0 24px 24px;
+    flex-shrink: 0;
+  }
+  .home-greeting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0 12px;
+  }
+  .home-greeting h2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .home-greeting .logout-btn {
+    background: rgba(255,255,255,.2);
+    border: none;
+    color: #fff;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+  }
+  .home-greeting .logout-btn:active { background: rgba(255,255,255,.35); }
+  .summary-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.08);
+  }
+  .summary-title {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    font-weight: 500;
+  }
+  .summary-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .summary-stat {
+    text-align: center;
+  }
+  .summary-stat .num {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--green);
+    line-height: 1.2;
+  }
+  .summary-stat .num.duration-num {
+    font-size: 18px;
+  }
+  .summary-stat .label {
+    font-size: 11px;
+    color: var(--text-light);
+    margin-top: 4px;
+  }
+  .summary-stat .unit {
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 500;
+  }
+
+  .home-add-btn-wrap {
+    flex-shrink: 0;
+    padding: 16px 16px 0;
+  }
+  .home-add-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 50px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--green);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s, transform .15s;
+    box-shadow: 0 4px 12px rgba(7,193,96,.3);
+  }
+  .home-add-btn:active {
+    opacity: .85;
+    transform: scale(.97);
+  }
+  .home-add-btn .plus {
+    font-size: 22px;
+    font-weight: 300;
+  }
+
+  .home-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 16px 8px;
+  }
+  .home-section-title span {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .home-section-title .count {
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
+  /* ===== Record Card ===== */
+  .record-card {
+    background: var(--card-bg);
+    margin: 0 16px 10px;
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform .15s;
+  }
+  .record-card:active { transform: scale(.98); }
+  .record-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .record-type {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .record-type-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .record-type-name {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .record-date {
+    font-size: 12px;
+    color: var(--text-light);
+    text-align: right;
+  }
+  .record-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .record-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .record-meta-item .meta-icon {
+    font-size: 14px;
+  }
+  .record-sets {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .record-set-tag {
+    background: var(--green-light);
+    color: var(--green-dark);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .record-delete {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: transparent;
+    color: var(--text-light);
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 50%;
+    display: none;
+  }
+
+  .empty-records {
+    text-align: center;
+    padding: 48px 16px;
+    color: var(--text-light);
+  }
+  .empty-records .empty-icon { font-size: 48px; display: block; margin-bottom: 12px; }
+  .empty-records p { font-size: 14px; }
+
+  /* ===== Add Record Page ===== */
+  .form-section {
+    background: var(--card-bg);
+    margin: 12px 16px;
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .form-section:first-of-type { margin-top: 12px; }
+  .form-section-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 14px 16px 6px;
+  }
+  .form-row {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 16px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .form-row:last-child { border-bottom: none; }
+  .form-label {
+    width: 80px;
+    flex-shrink: 0;
+    font-size: 15px;
+    color: var(--text-primary);
+  }
+  .form-control {
+    flex: 1;
+    height: 48px;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    text-align: right;
+    color: var(--text-primary);
+    outline: none;
+    padding-right: 4px;
+    -webkit-appearance: none;
+    min-width: 0;
+  }
+  .form-control::placeholder { color: var(--text-light); }
+  .form-control:disabled { color: var(--text-secondary); }
+  select.form-control {
+    direction: rtl;
+    padding-right: 8px;
+    color: var(--text-primary);
+  }
+  select.form-control option { direction: ltr; }
+  .form-control.small-select { text-align: right; }
+  .form-hint {
+    font-size: 12px;
+    color: var(--text-light);
+    margin-top: 2px;
+  }
+  .form-row-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+    min-height: 48px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .form-row-inline:last-child { border-bottom: none; }
+  .form-row-inline .form-label { width: 80px; flex-shrink: 0; font-size: 15px; }
+  .form-row-inline .inline-group {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .form-row-inline .inline-group input {
+    width: 54px;
+    height: 34px;
+    text-align: center;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color .2s;
+    color: var(--text-primary);
+    background: #FAFAFA;
+  }
+  .form-row-inline .inline-group input:focus { border-color: var(--green); }
+  .form-row-inline .inline-group .x { color: var(--text-light); font-size: 14px; }
+  .btn-remove-set {
+    background: transparent;
+    border: none;
+    color: var(--red);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+  }
+  .btn-add-set {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    height: 42px;
+    border: none;
+    background: transparent;
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border-top: 0.5px solid var(--border);
+  }
+  .btn-add-set:active { background: rgba(7,193,96,.06); }
+
+  /* ===== Template Selection ===== */
+  .template-list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 8px 16px 12px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .template-list::-webkit-scrollbar { display: none; }
+  .template-chip {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--card-bg);
+    font-size: 13px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .template-chip:active { background: var(--green-light); border-color: var(--green); color: var(--green); }
+  .template-chip.active { background: var(--green-light); border-color: var(--green); color: var(--green); font-weight: 500; }
+
+  .btn-save-template {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border-top: 1px solid var(--border);
+    margin-top: 0;
+  }
+  .btn-save-template:active { background: rgba(7,193,96,.06); }
+
+  .form-actions {
+    display: flex;
+    gap: 12px;
+    padding: 20px 16px calc(20px + var(--safe-bottom));
+  }
+  .btn-submit {
+    flex: 1;
+    height: 48px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--green);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .2s, transform .15s;
+  }
+  .btn-submit:active { opacity: .85; transform: scale(.98); }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(.85);
+    background: rgba(0,0,0,.72);
+    color: #fff;
+    padding: 14px 24px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    z-index: 999;
+    opacity: 0;
+    transition: opacity .25s, transform .25s;
+    pointer-events: none;
+    text-align: center;
+    max-width: 260px;
+    backdrop-filter: blur(8px);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  /* ===== Record Detail Modal ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,.45);
+    z-index: 100;
+    animation: fadeIn .2s ease;
+  }
+  .modal-overlay.show { display: block; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal-sheet {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--card-bg);
+    border-radius: 16px 16px 0 0;
+    z-index: 101;
+    transform: translateY(100%);
+    transition: transform .32s cubic-bezier(.4,.2,.1,1);
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-sheet.show { transform: translateY(0); }
+  .modal-drag {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: #D9D9D9;
+    margin: 8px auto;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-header button {
+    border: none;
+    background: transparent;
+    color: var(--text-light);
+    font-size: 20px;
+    cursor: pointer;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ===== Register Page ===== */
+  .register-hint {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .register-hint a { color: var(--green); text-decoration: none; font-weight: 500; }
+
+  /* Scrollbar hiding */
+  .scroll-area::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+
+<!-- ===== Toast ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== Login Page ===== -->
+<div class="page active" id="page-login">
+  <div class="scroll-area" style="display:flex;align-items:center;justify-content:center;">
+    <div class="login-box">
+      <div class="login-logo">
+        <div class="icon">💪</div>
+        <h1>健身记录</h1>
+        <p>记录每一次进步</p>
+      </div>
+      <div class="input-group">
+        <label>用户名</label>
+        <input type="text" id="login-user" placeholder="请输入用户名" autocomplete="username">
+      </div>
+      <div class="input-group">
+        <label>密码</label>
+        <input type="password" id="login-pass" placeholder="请输入密码" autocomplete="current-password">
+      </div>
+      <button class="btn-login" onclick="handleLogin()">登 录</button>
+      <div class="login-error" id="login-error"></div>
+      <div class="login-register-hint">
+        还没有账号？<a href="#" onclick="showPage('page-register')">注册</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Register Page ===== -->
+<div class="page" id="page-register">
+  <div class="header">
+    <button class="header-back" onclick="showPage('page-login')">‹</button>
+    <div class="header-title">注册</div>
+    <div style="width:36px;"></div>
+  </div>
+  <div class="scroll-area" style="display:flex;align-items:center;justify-content:center;">
+    <div class="login-box">
+      <div class="input-group">
+        <label>用户名</label>
+        <input type="text" id="reg-user" placeholder="请输入用户名" autocomplete="username">
+      </div>
+      <div class="input-group">
+        <label>密码</label>
+        <input type="password" id="reg-pass" placeholder="请设置密码" autocomplete="new-password">
+      </div>
+      <div class="input-group">
+        <label>确认密码</label>
+        <input type="password" id="reg-pass2" placeholder="再次输入密码" autocomplete="new-password">
+      </div>
+      <button class="btn-login" onclick="handleRegister()">注 册</button>
+      <div class="login-error" id="reg-error"></div>
+      <div class="register-hint">
+        已有账号？<a href="#" onclick="showPage('page-login')">去登录</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Home Page ===== -->
+<div class="page" id="page-home">
+  <div class="home-top-wrapper">
+    <div class="home-greeting">
+      <h2 id="home-greeting-name">你好</h2>
+      <button class="logout-btn" onclick="handleLogout()">退出登录</button>
+    </div>
+    <div class="summary-card">
+      <div class="summary-title">📊 本月健身概览</div>
+      <div class="summary-stats">
+        <div class="summary-stat">
+          <div class="num" id="summary-count">0</div>
+          <div class="label">总次数</div>
+        </div>
+        <div class="summary-stat">
+          <div class="num duration-num" id="summary-duration">0</div>
+          <div class="label">总时长(分)</div>
+        </div>
+        <div class="summary-stat">
+          <div class="num" id="summary-weight">0</div>
+          <div class="label">总重量(kg)</div>
+        </div>
+        <div class="summary-stat">
+          <div class="num" id="summary-sets">0</div>
+          <div class="label">总组数</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="home-add-btn-wrap">
+    <button class="home-add-btn" onclick="goToAdd()">
+      <span class="plus">+</span> 新增健身记录
+    </button>
+  </div>
+
+  <div class="scroll-area" id="home-scroll">
+    <div class="home-section-title">
+      <span>📝 训练记录</span>
+      <span class="count" id="record-count">共 0 条</span>
+    </div>
+    <div id="record-list"></div>
+  </div>
+</div>
+
+<!-- ===== Add Record Page ===== -->
+<div class="page" id="page-add">
+  <div class="header">
+    <button class="header-back" onclick="goBackFromAdd()">‹</button>
+    <div class="header-title">新增记录</div>
+    <div style="width:36px;"></div>
+  </div>
+  <div class="scroll-area">
+    <!-- Template section -->
+    <div id="template-section" style="display:none;">
+      <div class="form-section-title" style="margin-left:16px;margin-top:12px;">📋 选择模板</div>
+      <div class="template-list" id="template-list"></div>
+    </div>
+
+    <!-- Basic info -->
+    <div class="form-section">
+      <div class="form-section-title">基本信息</div>
+      <div class="form-row">
+        <span class="form-label">运动方式</span>
+        <select class="form-control" id="add-type">
+          <option value="跑步">🏃 跑步</option>
+          <option value="卧推">🏋️ 卧推</option>
+          <option value="深蹲" selected>🏋️ 深蹲</option>
+          <option value="硬拉">🏋️ 硬拉</option>
+          <option value="哑铃弯举">💪 哑铃弯举</option>
+          <option value="引体向上">🤸 引体向上</option>
+          <option value="俯卧撑">💪 俯卧撑</option>
+          <option value="仰卧起坐">🧘 仰卧起坐</option>
+          <option value="椭圆机">🚴 椭圆机</option>
+          <option value="动感单车">🚴 动感单车</option>
+          <option value="划船机">🚣 划船机</option>
+          <option value="其他">⚙️ 其他</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <span class="form-label">日期时间</span>
+        <input class="form-control" type="datetime-local" id="add-time">
+      </div>
+      <div class="form-row">
+        <span class="form-label">运动时长</span>
+        <div style="flex:1;display:flex;align-items:center;justify-content:flex-end;gap:4px;">
+          <input class="form-control" type="number" id="add-duration" placeholder="0" min="0" style="width:60px;flex:none;text-align:right;">
+          <span style="color:var(--text-light);font-size:14px;">分钟</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Training Details -->
+    <div class="form-section">
+      <div class="form-section-title">训练详情</div>
+      <div class="form-row">
+        <span class="form-label">锻炼器械</span>
+        <input class="form-control" type="text" id="add-equipment" placeholder="无">
+      </div>
+      <div class="form-row">
+        <span class="form-label">重量</span>
+        <div style="flex:1;display:flex;align-items:center;justify-content:flex-end;gap:4px;">
+          <input class="form-control" type="number" id="add-weight" placeholder="0" min="0" style="width:60px;flex:none;text-align:right;">
+          <span style="color:var(--text-light);font-size:14px;">kg</span>
+        </div>
+      </div>
+      <div style="padding:8px 16px 0;">
+        <span style="font-size:13px;color:var(--text-secondary);font-weight:500;">组数 × 次数</span>
+      </div>
+      <div id="sets-container"></div>
+      <button class="btn-add-set" onclick="addSetRow()">+ 添加一组</button>
+    </div>
+
+    <!-- Save as template -->
+    <div class="btn-save-template" onclick="saveAsTemplate()">💾 保存为模板</div>
+
+    <!-- Actions -->
+    <div class="form-actions">
+      <button class="btn-submit" onclick="submitRecord()">提交记录</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Record Detail Modal ===== -->
+<div class="modal-overlay" id="detail-overlay" onclick="closeDetail()"></div>
+<div class="modal-sheet" id="detail-sheet">
+  <div class="modal-drag"></div>
+  <div class="modal-header">
+    <h3 id="detail-title">记录详情</h3>
+    <button onclick="closeDetail()">✕</button>
+  </div>
+  <div class="modal-body" id="detail-body"></div>
+</div>
+
+<script>
+// ===== Data =====
+const EXERCISE_ICONS = {
+  '跑步':'🏃','卧推':'🏋️','深蹲':'🏋️','硬拉':'🏋️',
+  '哑铃弯举':'💪','引体向上':'🤸','俯卧撑':'💪',
+  '仰卧起坐':'🧘','椭圆机':'🚴','动感单车':'🚴',
+  '划船机':'🚣','其他':'⚙️'
+};
+const BG_COLORS = [
+  '#E8F5E9','#FFF3E0','#E3F2FD','#FCE4EC','#F3E5F5','#E0F7FA','#FFF8E1','#E8EAF6'
+];
+
+function getData(key, def) {
+  try { return JSON.parse(localStorage.getItem(key)) || def; } catch { return def; }
+}
+function setData(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+function getRecords() { return getData('ft_records', []); }
+function setRecords(r) { setData('ft_records', r); }
+function getTemplates() { return getData('ft_templates', []); }
+function setTemplates(t) { setData('ft_templates', t); }
+function getUsers() { return getData('ft_users', {}); }
+function setUsers(u) { setData('ft_users', u); }
+function isLoggedIn() { return localStorage.getItem('ft_logged_in') === 'true'; }
+
+// ===== Page Navigation =====
+let pageStack = [];
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active','slide-in','slide-out'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  if (id === 'page-home') refreshHome();
+  if (id === 'page-add') initAddPage();
+}
+function pushPage(id) {
+  const current = document.querySelector('.page.active');
+  if (current) {
+    current.classList.add('slide-out');
+    setTimeout(() => { current.classList.remove('slide-out','active'); }, 280);
+  }
+  const el = document.getElementById(id);
+  el.style.display = 'flex';
+  el.classList.add('active','slide-in');
+  pageStack.push(id);
+  if (id === 'page-home') refreshHome();
+  if (id === 'page-add') initAddPage();
+}
+function popPage() {
+  pageStack.pop();
+  const prev = pageStack[pageStack.length - 1];
+  const current = document.querySelector('.page.active');
+  if (current) {
+    current.classList.add('slide-out');
+    setTimeout(() => {
+      current.classList.remove('slide-out','active');
+      current.style.display = '';
+    }, 280);
+  }
+  const el = document.getElementById(prev);
+  el.style.display = 'flex';
+  el.classList.add('active');
+  if (prev === 'page-home') refreshHome();
+}
+
+// ===== Toast =====
+let toastTimer;
+function showToast(msg) {
+  clearTimeout(toastTimer);
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// ===== Login =====
+function handleLogin() {
+  const user = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value.trim();
+  const err = document.getElementById('login-error');
+  if (!user || !pass) { err.textContent = '请输入用户名和密码'; return; }
+  const users = getUsers();
+  if (!users[user]) { err.textContent = '用户不存在，请先注册'; return; }
+  if (users[user] !== pass) { err.textContent = '密码错误'; return; }
+  err.textContent = '';
+  localStorage.setItem('ft_logged_in', 'true');
+  localStorage.setItem('ft_current_user', user);
+  pushPage('page-home');
+}
+function handleRegister() {
+  const user = document.getElementById('reg-user').value.trim();
+  const pass = document.getElementById('reg-pass').value.trim();
+  const pass2 = document.getElementById('reg-pass2').value.trim();
+  const err = document.getElementById('reg-error');
+  if (!user || !pass) { err.textContent = '请填写用户名和密码'; return; }
+  if (pass !== pass2) { err.textContent = '两次密码不一致'; return; }
+  if (pass.length < 4) { err.textContent = '密码至少4位'; return; }
+  const users = getUsers();
+  if (users[user]) { err.textContent = '用户名已存在'; return; }
+  users[user] = pass;
+  setUsers(users);
+  err.textContent = '';
+  showToast('注册成功！请登录');
+  document.getElementById('login-user').value = user;
+  document.getElementById('login-pass').value = pass;
+  showPage('page-login');
+}
+function handleLogout() {
+  localStorage.removeItem('ft_logged_in');
+  localStorage.removeItem('ft_current_user');
+  pageStack = [];
+  showPage('page-login');
+  document.querySelectorAll('.page').forEach(p => p.style.display = '');
+  document.getElementById('page-login').style.display = 'flex';
+}
+
+// ===== Home =====
+function refreshHome() {
+  const user = localStorage.getItem('ft_current_user') || '用户';
+  document.getElementById('home-greeting-name').textContent = `你好，${user}`;
+  const records = getRecords();
+  const now = new Date();
+  const month = now.getMonth();
+  const year = now.getFullYear();
+  const monthRecords = records.filter(r => {
+    const d = new Date(r.time);
+    return d.getMonth() === month && d.getFullYear() === year;
+  });
+  const count = monthRecords.length;
+  let totalDur = 0, totalWt = 0, totalSets = 0;
+  monthRecords.forEach(r => {
+    totalDur += (r.duration || 0);
+    totalWt += (r.weight || 0) * (r.weightCount || 0);
+    (r.sets || []).forEach(s => { totalSets += (s.groups || 0); });
+  });
+  document.getElementById('summary-count').textContent = count;
+  document.getElementById('summary-duration').textContent = totalDur;
+  document.getElementById('summary-weight').textContent = totalWt;
+  document.getElementById('summary-sets').textContent = totalSets;
+  document.getElementById('record-count').textContent = `共 ${records.length} 条`;
+  renderRecordList(records);
+}
+
+function renderRecordList(records) {
+  const container = document.getElementById('record-list');
+  if (records.length === 0) {
+    container.innerHTML = `<div class="empty-records"><span class="empty-icon">🏋️</span><p>还没有训练记录<br>点击上方按钮开始记录吧</p></div>`;
+    return;
+  }
+  const reversed = [...records].reverse();
+  container.innerHTML = reversed.map((r, ri) => {
+    const idx = records.length - 1 - ri;
+    const icon = EXERCISE_ICONS[r.type] || '🏋️';
+    const bg = BG_COLORS[idx % BG_COLORS.length];
+    const dateStr = formatDateShort(new Date(r.time));
+    const timeStr = formatTimeShort(new Date(r.time));
+    const setsHtml = (r.sets || []).map(s => `<span class="record-set-tag">${s.groups}组×${s.reps}次</span>`).join('');
+    const weightInfo = (r.weight && r.weight > 0) ? `<span class="record-meta-item"><span class="meta-icon">⚖️</span>${r.weight}kg</span>` : '';
+    const durationInfo = r.duration ? `<span class="record-meta-item"><span class="meta-icon">⏱</span>${r.duration}分钟</span>` : '';
+    const equipInfo = r.equipment ? `<span class="record-meta-item"><span class="meta-icon">🔧</span>${r.equipment}</span>` : '';
+    return `<div class="record-card" onclick="showDetail(${idx})">
+      <div class="record-card-top">
+        <div class="record-type">
+          <div class="record-type-icon" style="background:${bg}">${icon}</div>
+          <span class="record-type-name">${r.type}</span>
+        </div>
+        <div class="record-date">${dateStr}<br><span style="font-size:11px;">${timeStr}</span></div>
+      </div>
+      <div class="record-meta">${weightInfo}${durationInfo}${equipInfo}</div>
+      ${setsHtml ? `<div class="record-sets">${setsHtml}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ===== Add Page =====
+let setCount = 0;
+
+function initAddPage() {
+  // Set default time to now
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  const defaultTime = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  document.getElementById('add-time').value = defaultTime;
+  // Reset fields
+  document.getElementById('add-type').value = '深蹲';
+  document.getElementById('add-duration').value = '';
+  document.getElementById('add-equipment').value = '';
+  document.getElementById('add-weight').value = '';
+  // Reset sets
+  setCount = 0;
+  document.getElementById('sets-container').innerHTML = '';
+  addSetRow(); // Add one default row
+
+  // Load templates
+  const templates = getTemplates();
+  const tList = document.getElementById('template-list');
+  const tSection = document.getElementById('template-section');
+  if (templates.length > 0) {
+    tSection.style.display = 'block';
+    tList.innerHTML = templates.map((t, i) =>
+      `<span class="template-chip" onclick="applyTemplate(${i})">${t.name}</span>`
+    ).join('');
+  } else {
+    tSection.style.display = 'none';
+  }
+}
+
+function applyTemplate(idx) {
+  const templates = getTemplates();
+  const t = templates[idx];
+  if (!t) return;
+  document.getElementById('add-type').value = t.type || '深蹲';
+  if (t.duration) document.getElementById('add-duration').value = t.duration;
+  if (t.equipment) document.getElementById('add-equipment').value = t.equipment;
+  if (t.weight) document.getElementById('add-weight').value = t.weight;
+  // Apply sets
+  document.getElementById('sets-container').innerHTML = '';
+  setCount = 0;
+  if (t.sets && t.sets.length > 0) {
+    t.sets.forEach(s => createSetRow(s.groups, s.reps));
+  } else {
+    addSetRow();
+  }
+  showToast(`已应用模板「${t.name}」`);
+  // Highlight chip
+  document.querySelectorAll('.template-chip').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.template-chip')[idx]?.classList.add('active');
+}
+
+function createSetRow(groups, reps) {
+  const container = document.getElementById('sets-container');
+  const i = setCount;
+  setCount++;
+  const div = document.createElement('div');
+  div.className = 'form-row-inline';
+  div.id = `set-row-${i}`;
+  div.innerHTML = `
+    <span class="form-label">第${i+1}组</span>
+    <div class="inline-group">
+      <input type="number" class="set-groups" placeholder="组" min="1" value="${groups || ''}">
+      <span class="x">×</span>
+      <input type="number" class="set-reps" placeholder="次" min="1" value="${reps || ''}">
+      ${i > 0 ? `<button class="btn-remove-set" onclick="removeSetRow(${i})">✕</button>` : ''}
+    </div>
+  `;
+  container.appendChild(div);
+}
+
+function addSetRow() {
+  createSetRow(null, null);
+}
+
+function removeSetRow(id) {
+  const el = document.getElementById(`set-row-${id}`);
+  if (el) el.remove();
+}
+
+function saveAsTemplate() {
+  const type = document.getElementById('add-type').value;
+  const duration = parseInt(document.getElementById('add-duration').value) || 0;
+  const equipment = document.getElementById('add-equipment').value.trim();
+  const weight = parseFloat(document.getElementById('add-weight').value) || 0;
+  const sets = collectSets();
+
+  const name = prompt('请输入模板名称（例如：胸肌日、腿部训练等）：');
+  if (!name || !name.trim()) return;
+  const templates = getTemplates();
+  templates.push({ name: name.trim(), type, duration, equipment, weight, sets });
+  setTemplates(templates);
+  showToast('模板保存成功！');
+
+  // Refresh template chips
+  const tList = document.getElementById('template-list');
+  const tSection = document.getElementById('template-section');
+  tSection.style.display = 'block';
+  tList.innerHTML = templates.map((t, i) =>
+    `<span class="template-chip" onclick="applyTemplate(${i})">${t.name}</span>`
+  ).join('');
+}
+
+function collectSets() {
+  const rows = document.querySelectorAll('#sets-container .form-row-inline');
+  const sets = [];
+  rows.forEach(row => {
+    const groups = parseInt(row.querySelector('.set-groups')?.value) || 0;
+    const reps = parseInt(row.querySelector('.set-reps')?.value) || 0;
+    if (groups > 0 && reps > 0) sets.push({ groups, reps });
+  });
+  return sets;
+}
+
+function submitRecord() {
+  const type = document.getElementById('add-type').value;
+  const time = document.getElementById('add-time').value;
+  const duration = parseInt(document.getElementById('add-duration').value) || 0;
+  const equipment = document.getElementById('add-equipment').value.trim();
+  const weight = parseFloat(document.getElementById('add-weight').value) || 0;
+  const sets = collectSets();
+
+  if (!time) { showToast('请选择日期时间'); return; }
+  if (sets.length === 0) { showToast('请至少添加一组训练数据'); return; }
+
+  const weightCount = sets.reduce((sum, s) => sum + (s.groups || 0), 0);
+
+  const record = {
+    id: Date.now(),
+    type, time, duration, equipment, weight, weightCount, sets,
+    createdAt: new Date().toISOString()
+  };
+
+  const records = getRecords();
+  records.push(record);
+  setRecords(records);
+  showToast('记录已保存！');
+  popPage();
+}
+
+// ===== Detail =====
+function showDetail(idx) {
+  const records = getRecords();
+  const r = records[idx];
+  if (!r) return;
+  const icon = EXERCISE_ICONS[r.type] || '🏋️';
+  const bg = BG_COLORS[idx % BG_COLORS.length];
+  const dateStr = formatDateFull(new Date(r.time));
+
+  let setsHtml = '';
+  if (r.sets && r.sets.length > 0) {
+    setsHtml = r.sets.map((s, i) =>
+      `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:0.5px solid var(--border);">
+        <span style="color:var(--text-secondary);">第${i+1}组</span>
+        <span style="font-weight:500;">${s.groups} 组 × ${s.reps} 次</span>
+      </div>`
+    ).join('');
+  }
+
+  document.getElementById('detail-title').textContent = `${icon} ${r.type}`;
+  document.getElementById('detail-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+      <div style="width:48px;height:48px;border-radius:50%;background:${bg};display:flex;align-items:center;justify-content:center;font-size:24px;">${icon}</div>
+      <div>
+        <div style="font-size:17px;font-weight:600;">${r.type}</div>
+        <div style="font-size:13px;color:var(--text-secondary);">${dateStr}</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      ${r.duration ? `<div style="background:var(--bg);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:11px;color:var(--text-light);">时长</div>
+        <div style="font-size:18px;font-weight:600;color:var(--green);">${r.duration}<span style="font-size:12px;">分钟</span></div>
+      </div>` : ''}
+      ${r.weight ? `<div style="background:var(--bg);border-radius:8px;padding:10px;text-align:center;">
+        <div style="font-size:11px;color:var(--text-light);">重量</div>
+        <div style="font-size:18px;font-weight:600;color:var(--green);">${r.weight}<span style="font-size:12px;">kg</span></div>
+      </div>` : ''}
+      ${r.equipment ? `<div style="background:var(--bg);border-radius:8px;padding:10px;text-align:center;grid-column:span 2;">
+        <div style="font-size:11px;color:var(--text-light);">器械</div>
+        <div style="font-size:16px;font-weight:500;">${r.equipment}</div>
+      </div>` : ''}
+    </div>
+    ${setsHtml ? `<div style="font-size:14px;font-weight:600;margin-bottom:8px;">训练组数</div>${setsHtml}` : ''}
+    <div style="margin-top:20px;text-align:center;">
+      <button onclick="deleteRecord(${idx})" style="border:1.5px solid var(--red);background:transparent;color:var(--red);padding:10px 32px;border-radius:8px;font-size:15px;cursor:pointer;">删除记录</button>
+    </div>
+  `;
+
+  document.getElementById('detail-overlay').classList.add('show');
+  document.getElementById('detail-sheet').classList.add('show');
+}
+
+function closeDetail() {
+  document.getElementById('detail-overlay').classList.remove('show');
+  document.getElementById('detail-sheet').classList.remove('show');
+}
+
+function deleteRecord(idx) {
+  if (!confirm('确定要删除这条记录吗？')) return;
+  let records = getRecords();
+  records.splice(idx, 1);
+  setRecords(records);
+  closeDetail();
+  showToast('已删除');
+  refreshHome();
+}
+
+function goToAdd() {
+  pushPage('page-add');
+}
+function goBackFromAdd() {
+  popPage();
+}
+
+// ===== Helpers =====
+function formatDateShort(d) {
+  return `${d.getMonth()+1}/${d.getDate()}`;
+}
+function formatTimeShort(d) {
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function formatDateFull(d) {
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+// ===== Init =====
+(function init() {
+  // Check login
+  if (isLoggedIn()) {
+    showPage('page-home');
+    pageStack = ['page-home'];
+  } else {
+    showPage('page-login');
+    pageStack = ['page-login'];
+  }
+})();
+</script>
+</body>
+</html>
